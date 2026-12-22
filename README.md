@@ -141,6 +141,15 @@ Weather comes from [Open-Meteo](https://open-meteo.com). Your location is found 
 - From half an hour before each prayer, a short reminder pops up every 5 minutes. An alert comes at the prayer time.
 - The call to prayer has its own switch, also off by default. While it plays, the alert stays; click the alert to stop the sound. The built-in recording is [Beautiful adhan](https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg) by Adam-synagda (CC0), with the voice lightly brought forward. "Use my own…" plays an MP3, OGG, Opus, FLAC or WAV file of your choice instead, and Subuh can have its own.
 
+### Spotify's like button
+
+A heart in the Music tab and the hover player adds Spotify's song to Liked Songs, or takes it out. Players offer no way to do this on the desktop, so it uses Spotify's Web API with an app of your own (Settings → Behaviour):
+
+1. On [Spotify's dashboard](https://developer.spotify.com/dashboard) create an app with the Web API and the redirect URI `http://127.0.0.1:8888/callback`. This needs Spotify Premium.
+2. Paste its Client ID in the settings, press Connect and say yes in the browser.
+
+Nothing is sent before you connect. After that, Spotify gets the id of each song it plays, to know whether you like it, and your clicks on the heart. The sign-in is kept in `~/.config/dynamic-island-spotify.json`, readable only by you, and lasts six months. Disconnect deletes it.
+
 ### Lyrics and missing covers
 
 - Lyrics come from [BetterLyrics](https://lyrics-api.boidu.dev), [lrc.red](https://lrc.red) and QQ Music (through BetterLyrics), which time each word. If none of them has the song, [LRCLIB](https://lrclib.net) is asked. They're only asked while lyrics are on screen, and they get the artist, title, album and length. Turn lyrics, any one source, or the pill's lyric line off in Settings → Behaviour.

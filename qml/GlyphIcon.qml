@@ -26,6 +26,8 @@ Kirigami.Icon {
         "go-home",
         "go-next",
         "go-previous",
+        "heart",
+        "heart-filled",
         "link-symbolic",
         "media-playback-pause",
         "media-playback-start",

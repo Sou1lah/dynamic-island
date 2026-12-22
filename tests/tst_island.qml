@@ -237,7 +237,11 @@ Item {
             island.open = true
             const panel = findChild(island, "homePanel")
             panel.tab = tab
-            tryCompare(island, "height", 420)
+            // The Music tab is only as tall as its player; the others use the full height.
+            if (tab === "music")
+                tryVerify(() => island.height > 150 && island.height === island.size.h)
+            else
+                tryCompare(island, "height", 420)
             mouseMove(island, island.width - 20, island.height - 20)
             return panel
         }
@@ -590,6 +594,63 @@ Item {
             mouseRelease(seek, x, seek.height / 2)
             compare(island.player.position, Math.round(x / seek.width * 200000000))
             compare(bar.dragFraction, -1)
+        }
+
+        Component { id: spyComp; SignalSpy {} }
+        Component {
+            id: likesFake
+            QtObject {
+                property bool connected: true
+                property bool canLike: true
+                property bool liked: false
+                property int toggles: 0
+                function toggle() { toggles++; liked = !liked }
+            }
+        }
+
+        function test_like_button() {
+            const { island } = make({ identity: "Spotify" })
+            const likes = createTemporaryObject(likesFake, stage)
+            const asked = createTemporaryObject(spyComp, stage, { target: island, signalName: "signInRequested" })
+            const plain = island.sizes.peek.w
+            island.likes = likes
+            // In the hover player it gets room of its own.
+            verify(island.sizes.peek.w > plain)
+            mouseMove(island, island.width / 2, island.height / 2)
+            tryCompare(island, "mode", "peek")
+            tryCompare(island, "width", island.sizes.peek.w)
+            const heart = findChild(island, "peekLike")
+            mouseClick(heart)
+            compare(likes.toggles, 1)
+            compare(heart.iconName, "heart-filled")
+            // Not signed in: a click leads to the settings and likes nothing.
+            likes.connected = false
+            wait(Qt.styleHints.mouseDoubleClickInterval + 50)
+            mouseClick(heart)
+            compare(likes.toggles, 1)
+            compare(asked.count, 1)
+            // Other players have no such list.
+            likes.canLike = false
+            compare(heart.visible, false)
+            compare(island.sizes.peek.w, plain)
+        }
+
+        function test_music_tab_is_compact_and_fits_its_menu() {
+            const { island } = make({ identity: "Spotify" })
+            island.likes = createTemporaryObject(likesFake, stage)
+            island.animateOpen = false
+            openTab(island, "music")
+            const panel = findChild(island, "homePanel")
+            tryVerify(() => island.height < 270)
+            const tab = findChild(island, "musicPlayer")
+            for (const name of ["playPause", "progress", "like", "title"]) {
+                const item = findChild(tab, name)
+                verify(item.visible, name)
+                verify(item.mapToItem(island, 0, item.height).y <= island.height - 10, name)
+            }
+            panel.menuOpen = true
+            const menu = findChild(panel, "moreMenu")
+            tryVerify(() => menu.mapToItem(island, 0, menu.height).y <= island.height)
         }
 
         function test_peek_seek_bar_clears_the_corners() {
@@ -949,9 +1010,7 @@ Item {
             const lyrics = createTemporaryObject(lyricsFake, stage)
             lyrics.enabled = false
             island.lyrics = lyrics
-            island.requestedTab = "music"
-            island.open = true
-            tryCompare(island, "height", island.size.h)
+            openTab(island, "music")
             compare(findChild(island, "lyricsToggle").visible, false)
         }
 
@@ -1390,7 +1449,7 @@ Item {
                 compare(findChild(island, "homeTab").implicitHeight, content.height)
                 if (props === null)
                     verify(island.height < 420)
-                mouseClick(findChild(island, "tab-music"))
+                mouseClick(findChild(island, "tab-timer"))
                 tryCompare(island, "height", 420)
                 island.open = false
             }

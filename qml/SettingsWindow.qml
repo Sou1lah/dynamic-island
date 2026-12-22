@@ -18,6 +18,14 @@ QQC.ApplicationWindow {
     property var appConfig: null
     // BlurSettings: KWin's blur strength. Passed in, like appConfig, so tests load without it.
     property var blur: null
+    // SpotifyLibrary, passed in for the same reason.
+    property var likes: null
+    // Opens on the like button's settings.
+    function showLikes() {
+        query = ""
+        page = 1
+        clientIdField.forceActiveFocus()
+    }
     signal tourRequested()
 
     title: "Dynamic Island settings"
@@ -470,6 +478,44 @@ QQC.ApplicationWindow {
                         text: "Pause music when headphones or Bluetooth audio disconnect"
                         checked: win.prefs.behaviour.pauseOnUnplug
                         onToggled: win.prefs.behaviour.pauseOnUnplug = checked
+                    }
+                    QQC.CheckBox {
+                        objectName: "likeButton"
+                        Kirigami.FormData.label: "Spotify:"
+                        text: "Show a like button (once connected, asks Spotify about each song it plays)"
+                        checked: win.prefs.behaviour.likeButton
+                        onToggled: win.prefs.behaviour.likeButton = checked
+                    }
+                    RowLayout {
+                        enabled: win.prefs.behaviour.likeButton
+                        QQC.TextField {
+                            id: clientIdField
+                            objectName: "spotifyClientId"
+                            Layout.preferredWidth: 260
+                            placeholderText: "Client ID"
+                            text: win.prefs.behaviour.spotifyClientId
+                            enabled: win.likes === null || !win.likes.connected
+                            onTextEdited: win.prefs.behaviour.spotifyClientId = text.trim()
+                        }
+                        QQC.Button {
+                            objectName: "spotifyConnect"
+                            enabled: win.likes !== null && (win.likes.connected || win.prefs.behaviour.spotifyClientId !== "")
+                            text: win.likes !== null && win.likes.connected ? "Disconnect" : win.likes !== null && win.likes.connecting ? "Try again" : "Connect"
+                            onClicked: win.likes.connected ? win.likes.signOut() : win.likes.signIn()
+                        }
+                    }
+                    QQC.Label {
+                        objectName: "spotifyStatus"
+                        Layout.maximumWidth: 380
+                        wrapMode: Text.WordWrap
+                        opacity: 0.7
+                        font: Kirigami.Theme.smallFont
+                        textFormat: Text.StyledText
+                        onLinkActivated: link => Qt.openUrlExternally(link)
+                        text: win.likes !== null && win.likes.error !== "" ? win.likes.error
+                            : win.likes !== null && win.likes.connected ? "Connected to Spotify."
+                            : win.likes !== null && win.likes.connecting ? "Waiting for you to say yes in the browser."
+                            : "Needs Spotify Premium. Create an app on <a href=\"https://developer.spotify.com/dashboard\">Spotify's dashboard</a> with the Web API and the redirect URI http://127.0.0.1:8888/callback, then paste its Client ID here."
                     }
                     QQC.CheckBox {
                         Kirigami.FormData.label: "Missing song covers:"

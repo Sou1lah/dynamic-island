@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls as QQC
 import QtQuick.Effects
 import QtQuick.Shapes
 import "logic.js" as L
@@ -24,11 +25,15 @@ Item {
     onVisibleChanged: if (lyrics) lyrics.wanted = showLyrics && visible
     Component.onDestruction: if (lyrics) lyrics.wanted = false
     property color accentTint: palette.accent
+    // SpotifyLibrary, for the like button.
+    property var likes: null
+    signal signInRequested()
     readonly property bool playing: player !== null && player.playbackStatus === L.Status.Playing
     readonly property string appIcon: player ? player.iconName || player.desktopEntry || "" : ""
     readonly property color dim: Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.62)
 
-    implicitHeight: 330
+    // Room for the player beside its cover, and the lyrics below it when they show.
+    implicitHeight: player === null ? 120 : body.implicitHeight
 
     Text {
         visible: music.player === null
@@ -98,24 +103,25 @@ Item {
     }
 
     Column {
-        width: Math.min(720, parent.width - 80)
-        anchors.centerIn: parent
+        id: body
+        width: parent.width
         visible: music.player !== null
-        spacing: 0
+        spacing: 14
 
         Row {
             width: parent.width
-            spacing: 30
+            spacing: 22
 
             Item {
-                width: 170
-                height: 170
+                id: cover
+                width: 156
+                height: 156
                 RectangularShadow {
                     anchors.fill: parent
-                    offset.y: 14
-                    blur: 40
+                    offset.y: 8
+                    blur: 24
                     radius: 16
-                    color: Qt.rgba(0, 0, 0, 0.6)
+                    color: Qt.rgba(0, 0, 0, 0.5)
                 }
                 CoverArt {
                     objectName: "musicCover"
@@ -128,31 +134,65 @@ Item {
             }
 
             Column {
-                width: parent.width - 170 - parent.spacing
+                width: parent.width - cover.width - parent.spacing
                 anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
 
-                Text {
-                    objectName: "title"
+                Item {
                     width: parent.width
-                    text: music.player ? L.displayTitle(music.player.track) : ""
-                    color: palette.windowText
-                    font.pixelSize: 24
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
-                }
-                Text {
-                    width: parent.width
-                    topPadding: 6
-                    text: music.player ? [music.player.artist, music.player.album].filter(s => s).join(" · ") : ""
-                    color: music.dim
-                    font.pixelSize: 14
-                    elide: Text.ElideRight
+                    height: titles.height
+                    Column {
+                        id: titles
+                        width: parent.width - corner.width - 12
+                        spacing: 3
+                        Text {
+                            objectName: "title"
+                            width: parent.width
+                            text: music.player ? L.displayTitle(music.player.track) : ""
+                            color: palette.windowText
+                            font.pixelSize: 22
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                        }
+                        Text {
+                            width: parent.width
+                            text: music.player ? [music.player.artist, music.player.album].filter(s => s).join(" · ") : ""
+                            color: music.dim
+                            font.pixelSize: 14
+                            elide: Text.ElideRight
+                        }
+                    }
+                    Row {
+                        id: corner
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 4
+                        LikeButton {
+                            objectName: "like"
+                            likes: music.likes
+                            player: music.player
+                            iconSize: 20
+                            onSignInRequested: music.signInRequested()
+                        }
+                        ControlButton {
+                            id: openPlayer
+                            objectName: "openPlayer"
+                            visible: music.player !== null && music.player.canRaise === true
+                            iconSize: 18
+                            iconName: "external-link-symbolic"
+                            iconColor: palette.placeholderText
+                            onClicked: music.player.Raise()
+                            HoverHandler { id: openHover }
+                            QQC.ToolTip.visible: openHover.hovered
+                            QQC.ToolTip.delay: 400
+                            QQC.ToolTip.text: "Open " + (music.player ? music.player.identity : "")
+                        }
+                    }
                 }
                 // With more than one player open, pick which one the island follows.
                 Row {
                     objectName: "playerChips"
                     visible: music.choices.length > 1
-                    topPadding: 8
                     spacing: 6
                     // The chips hold plain text, never the player objects: a player that quits (Spotifry
                     // restarting) while the tab builds its chips would leave the list pointing at a dead object.
@@ -190,35 +230,52 @@ Item {
                         }
                     }
                 }
-                LyricsView {
-                    objectName: "lyricsView"
-                    visible: music.showLyrics && music.lyricsOn
+                Row {
                     width: parent.width
-                    height: 112
-                    state: music.lyrics ? music.lyrics.state : "off"
-                    lines: music.lyrics ? music.lyrics.lines : []
-                    plain: music.lyrics ? music.lyrics.plain : ""
-                    positionMs: clock.value / 1000
-                    playing: music.playing
-                    onSeekRequested: ms => {
-                        if (music.player && music.player.canSeek !== false) {
-                            music.player.position = Math.round(ms * 1000)
-                            // Not every player announces a seek, so the clock is moved here too.
-                            clock.base = ms * 1000
-                            clock.at = Date.now()
-                            clock.tick++
+                    spacing: 10
+                    Text {
+                        id: elapsed
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 44
+                        text: music.player ? L.formatTime(music.clock ? music.clock.value : 0) : ""
+                        color: music.dim
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                        font.features: { "tnum": 1 }
+                    }
+                    VolumeSlider {
+                        objectName: "progress"
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - 2 * (elapsed.width + parent.spacing)
+                        fill: music.tint
+                        trackColor: Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.14)
+                        enabled: music.player !== null && music.player.canSeek
+                        dimmed: !enabled
+                        value: music.player && music.player.length > 0 ? (music.clock ? music.clock.value : 0) / music.player.length : 0
+                        onMoved: v => {
+                            music.player.position = Math.round(v * music.player.length)
+                            if (music.clock)
+                                music.clock.moveTo(v * music.player.length)
                         }
                     }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 44
+                        horizontalAlignment: Text.AlignRight
+                        text: music.player ? L.formatTime(music.player.length) : ""
+                        color: music.dim
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                        font.features: { "tnum": 1 }
+                    }
                 }
+                // Playback in the middle, volume on the left and lyrics on the right.
                 Item {
-                    visible: !(music.showLyrics && music.lyricsOn)
                     width: parent.width
-                    height: 34 + 28
-
+                    height: transport.height
                     Row {
-                        anchors.bottom: parent.bottom
-                        height: 34
-                        spacing: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 8
                         GlyphIcon {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 16
@@ -228,143 +285,88 @@ Item {
                         }
                         VolumeSlider {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 130
+                            width: 90
                             fill: music.tint
                             trackColor: Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.14)
                             value: music.player ? music.player.volume : 0
                             onMoved: v => music.player.volume = v
                         }
                     }
-
-                    Rectangle {
-                        visible: music.player !== null && music.player.canRaise
+                    Row {
+                        id: transport
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 18
+                        ControlButton {
+                            objectName: "shuffle"
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: music.player !== null && (music.player.shuffle ?? 0) !== L.Shuffle.Unknown
+                            iconName: "media-playlist-shuffle"
+                            iconColor: music.player && music.player.shuffle === L.Shuffle.On ? music.accentTint : palette.mid
+                            onClicked: music.player.shuffle = music.player.shuffle === L.Shuffle.On ? L.Shuffle.Off : L.Shuffle.On
+                        }
+                        ControlButton {
+                            objectName: "prev"
+                            anchors.verticalCenter: parent.verticalCenter
+                            iconSize: 30
+                            iconName: "media-skip-backward"
+                            enabled: music.player !== null && music.player.canGoPrevious
+                            onClicked: music.player.Previous()
+                        }
+                        ControlButton {
+                            objectName: "playPause"
+                            anchors.verticalCenter: parent.verticalCenter
+                            iconSize: 40
+                            iconName: music.playing ? "media-playback-pause" : "media-playback-start"
+                            onClicked: music.player.PlayPause()
+                        }
+                        ControlButton {
+                            objectName: "next"
+                            anchors.verticalCenter: parent.verticalCenter
+                            iconSize: 30
+                            iconName: "media-skip-forward"
+                            enabled: music.player !== null && music.player.canGoNext
+                            onClicked: music.player.Next()
+                        }
+                        ControlButton {
+                            objectName: "loop"
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: music.player !== null && (music.player.loopStatus ?? 0) !== L.Loop.Unknown
+                            iconName: music.player && music.player.loopStatus === L.Loop.Track ? "media-repeat-single" : "media-playlist-repeat"
+                            iconColor: music.player && music.player.loopStatus > L.Loop.None ? music.accentTint : palette.mid
+                            onClicked: music.player.loopStatus = L.nextLoop(music.player.loopStatus)
+                        }
+                    }
+                    ControlButton {
+                        objectName: "lyricsToggle"
                         anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        width: openRow.implicitWidth + 28
-                        height: 34
-                        radius: height / 2
-                        color: openArea.containsMouse ? Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.14) : Qt.rgba(palette.window.r, palette.window.g, palette.window.b, 0.5)
-                        border.color: Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.12)
-                        Row {
-                            id: openRow
-                            anchors.centerIn: parent
-                            spacing: 8
-                            GlyphIcon {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 13
-                                height: 13
-                                name: "external-link-symbolic"
-                                color: palette.windowText
-                            }
-                            Text {
-                                text: "Open " + (music.player ? music.player.identity : "")
-                                color: palette.windowText
-                                font.pixelSize: 12
-                            }
-                        }
-                        MouseArea {
-                            id: openArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            onClicked: music.player.Raise()
-                        }
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: music.lyricsOn
+                        iconName: "view-media-lyrics"
+                        iconColor: music.showLyrics ? music.accentTint : palette.mid
+                        onClicked: music.showLyrics = !music.showLyrics
                     }
                 }
             }
         }
 
-        Item { width: 1; height: 26 }
-
-        Row {
+        LyricsView {
+            objectName: "lyricsView"
+            visible: music.showLyrics && music.lyricsOn
             width: parent.width
-            spacing: 10
-            Text {
-                id: elapsed
-                anchors.verticalCenter: parent.verticalCenter
-                width: 44
-                text: music.player ? L.formatTime(music.clock ? music.clock.value : 0) : ""
-                color: music.dim
-                font.pixelSize: 11
-                font.weight: Font.Medium
-                font.features: { "tnum": 1 }
-            }
-            VolumeSlider {
-                objectName: "progress"
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 2 * (elapsed.width + parent.spacing)
-                fill: music.tint
-                trackColor: Qt.rgba(palette.windowText.r, palette.windowText.g, palette.windowText.b, 0.14)
-                enabled: music.player !== null && music.player.canSeek
-                dimmed: !enabled
-                value: music.player && music.player.length > 0 ? (music.clock ? music.clock.value : 0) / music.player.length : 0
-                onMoved: v => {
-                    music.player.position = Math.round(v * music.player.length)
-                    if (music.clock)
-                        music.clock.moveTo(v * music.player.length)
+            height: 130
+            state: music.lyrics ? music.lyrics.state : "off"
+            lines: music.lyrics ? music.lyrics.lines : []
+            plain: music.lyrics ? music.lyrics.plain : ""
+            positionMs: clock.value / 1000
+            playing: music.playing
+            onSeekRequested: ms => {
+                if (music.player && music.player.canSeek !== false) {
+                    music.player.position = Math.round(ms * 1000)
+                    // Not every player announces a seek, so the clock is moved here too.
+                    clock.base = ms * 1000
+                    clock.at = Date.now()
+                    clock.tick++
                 }
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 44
-                horizontalAlignment: Text.AlignRight
-                text: music.player ? L.formatTime(music.player.length) : ""
-                color: music.dim
-                font.pixelSize: 11
-                font.weight: Font.Medium
-                font.features: { "tnum": 1 }
-            }
-        }
-
-        Row {
-            anchors.horizontalCenter: parent.horizontalCenter
-            topPadding: 14
-            spacing: 26
-            ControlButton {
-                objectName: "shuffle"
-                anchors.verticalCenter: parent.verticalCenter
-                visible: music.player !== null && (music.player.shuffle ?? 0) !== L.Shuffle.Unknown
-                iconName: "media-playlist-shuffle"
-                iconColor: music.player && music.player.shuffle === L.Shuffle.On ? music.accentTint : palette.mid
-                onClicked: music.player.shuffle = music.player.shuffle === L.Shuffle.On ? L.Shuffle.Off : L.Shuffle.On
-            }
-            ControlButton {
-                objectName: "prev"
-                anchors.verticalCenter: parent.verticalCenter
-                iconSize: 30
-                iconName: "media-skip-backward"
-                enabled: music.player !== null && music.player.canGoPrevious
-                onClicked: music.player.Previous()
-            }
-            ControlButton {
-                objectName: "playPause"
-                anchors.verticalCenter: parent.verticalCenter
-                iconSize: 40
-                iconName: music.playing ? "media-playback-pause" : "media-playback-start"
-                onClicked: music.player.PlayPause()
-            }
-            ControlButton {
-                objectName: "next"
-                anchors.verticalCenter: parent.verticalCenter
-                iconSize: 30
-                iconName: "media-skip-forward"
-                enabled: music.player !== null && music.player.canGoNext
-                onClicked: music.player.Next()
-            }
-            ControlButton {
-                objectName: "loop"
-                anchors.verticalCenter: parent.verticalCenter
-                visible: music.player !== null && (music.player.loopStatus ?? 0) !== L.Loop.Unknown
-                iconName: music.player && music.player.loopStatus === L.Loop.Track ? "media-repeat-single" : "media-playlist-repeat"
-                iconColor: music.player && music.player.loopStatus > L.Loop.None ? music.accentTint : palette.mid
-                onClicked: music.player.loopStatus = L.nextLoop(music.player.loopStatus)
-            }
-            ControlButton {
-                objectName: "lyricsToggle"
-                anchors.verticalCenter: parent.verticalCenter
-                visible: music.lyricsOn
-                iconName: "view-media-lyrics"
-                iconColor: music.showLyrics ? music.accentTint : palette.mid
-                onClicked: music.showLyrics = !music.showLyrics
             }
         }
     }
