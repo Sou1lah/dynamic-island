@@ -671,11 +671,12 @@ function glassColors(t) {
     })
 }
 
-// How solid the glass is at the island's bottom edge. tint: 0 (clear) to 100 (nearly solid).
+// How solid the glass is at the island's bottom edge. tint: 0 (clear) to 100 (dark).
 // A low island is solid, like the notch; the glass appears as it grows.
 function glassAlpha(tint, height) {
     const clear = Math.max(0, Math.min(1, (height - 60) / 120))
-    const bottom = 0.2 + 0.7 * Math.max(0, Math.min(100, tint)) / 100
+    // Squared, as the eye notices the first bit of tint on clear glass far more than the last.
+    const bottom = 0.85 * Math.pow(Math.max(0, Math.min(100, tint)) / 100, 2)
     return 1 - (1 - bottom) * clear
 }
 

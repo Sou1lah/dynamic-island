@@ -430,6 +430,37 @@ Item {
         onTriggered: island.player.updatePosition()
     }
 
+    // One line of light inside the glass's edge: a thin ring, open at the top, that fades in downwards.
+    component GlassEdge: ShapePath {
+        id: edge
+        property real inset: 0
+        property real thickness: 1
+        property real light: 0
+        readonly property real inner: inset + thickness
+        readonly property real outerR: Math.max(0.1, notch.r - inset)
+        readonly property real innerR: Math.max(0.1, notch.r - inner)
+        strokeWidth: -1
+        fillColor: "transparent"
+        fillGradient: island.glass ? shine : null
+        readonly property LinearGradient shine: LinearGradient {
+            x1: 0; y1: edge.startY; x2: 0; y2: island.height * 0.7
+            GradientStop { position: 0; color: "#00ffffff" }
+            GradientStop { position: 1; color: Qt.rgba(1, 1, 1, edge.light * (1 - notch.glassEnd)) }
+        }
+        startX: island.width - inset; startY: Math.min(island.height - notch.r, Math.max(notch.corner, island.height * 0.14))
+        PathLine { x: island.width - edge.inset; y: island.height - notch.r }
+        PathArc { x: island.width - notch.r; y: island.height - edge.inset; radiusX: edge.outerR; radiusY: edge.outerR }
+        PathLine { x: notch.r; y: island.height - edge.inset }
+        PathArc { x: edge.inset; y: island.height - notch.r; radiusX: edge.outerR; radiusY: edge.outerR }
+        PathLine { x: edge.inset; y: edge.startY }
+        PathLine { x: edge.inner; y: edge.startY }
+        PathLine { x: edge.inner; y: island.height - notch.r }
+        PathArc { x: notch.r; y: island.height - edge.inner; radiusX: edge.innerR; radiusY: edge.innerR; direction: PathArc.Counterclockwise }
+        PathLine { x: island.width - notch.r; y: island.height - edge.inner }
+        PathArc { x: island.width - edge.inner; y: island.height - notch.r; radiusX: edge.innerR; radiusY: edge.innerR; direction: PathArc.Counterclockwise }
+        PathLine { x: island.width - edge.inner; y: edge.startY }
+    }
+
     // Notch: flush with the screen top, with small curves into the panel. Pill: four rounded corners.
     // Switching shrinks the curves away first, then rounds the top corners.
     Shape {
@@ -457,8 +488,8 @@ Item {
             objectName: "glassFill"
             x1: 0; y1: 0; x2: 0; y2: island.height
             GradientStop { position: 0; color: notch.glassAt(1) }
-            GradientStop { position: 0.12; color: notch.glassAt(1) }
-            GradientStop { position: 0.6; color: notch.glassAt(notch.glassEnd) }
+            GradientStop { position: 0.14; color: notch.glassAt(1) }
+            GradientStop { position: 0.7; color: notch.glassAt(notch.glassEnd) }
             GradientStop { position: 1; color: notch.glassAt(notch.glassEnd) }
         }
 
@@ -480,19 +511,12 @@ Item {
             PathLine { x: 0; y: notch.corner }
             PathArc { x: notch.topR - notch.ear; y: 0; radiusX: notch.corner; radiusY: notch.corner; direction: notch.turn }
         }
-        // Light catching the edge of the glass, down the sides and along the bottom.
-        ShapePath {
-            objectName: "glassRim"
-            fillColor: "transparent"
-            strokeWidth: island.glass ? 1 : -1
-            strokeColor: Qt.rgba(1, 1, 1, 0.45 * (1 - notch.glassEnd))
-            startX: island.width - 0.5; startY: notch.corner
-            PathLine { x: island.width - 0.5; y: island.height - notch.r }
-            PathArc { x: island.width - notch.r; y: island.height - 0.5; radiusX: notch.r - 0.5; radiusY: notch.r - 0.5 }
-            PathLine { x: notch.r; y: island.height - 0.5 }
-            PathArc { x: 0.5; y: island.height - notch.r; radiusX: notch.r - 0.5; radiusY: notch.r - 0.5 }
-            PathLine { x: 0.5; y: notch.corner }
-        }
+        // Light catching the edge of the glass, down the sides and along the bottom: a bright line,
+        // then a glow that dies away inwards.
+        GlassEdge { objectName: "glassRim"; light: 0.5 }
+        GlassEdge { inset: 1; thickness: 2; light: 0.16 }
+        GlassEdge { inset: 3; thickness: 2; light: 0.08 }
+        GlassEdge { inset: 5; thickness: 2; light: 0.035 }
     }
 
     readonly property bool musicShown: activity === "music" && player !== null && (mode === "compact" || mode === "peek")
