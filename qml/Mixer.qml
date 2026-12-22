@@ -216,13 +216,12 @@ Item {
         height: 28
         radius: 14
         color: muted ? "#3a1d1d" : muteArea.containsMouse ? palette.alternateBase : "transparent"
-        Kirigami.Icon {
+        GlyphIcon {
             anchors.centerIn: parent
             width: 15
             height: 15
-            source: mute.muted ? "audio-volume-muted" : mute.icon
+            name: mute.muted ? "audio-volume-muted" : mute.icon
             color: mute.muted ? "#ff8a8a" : "#c7ccd3"
-            isMask: true
         }
         MouseArea {
             id: muteArea

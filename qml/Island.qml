@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls as QQC
 import QtQuick.Shapes
-import org.kde.kirigami as Kirigami
 import "logic.js" as L
 import "weather.js" as W
 
@@ -333,12 +332,12 @@ Item {
     // shrinking for a lyric line settles quietly instead.
     Behavior on width {
         NumberAnimation {
-            duration: island.showsLyricLine ? 240 : (island.tucked ? 260 : 350)
+            duration: island.showsLyricLine ? 240 : (island.tucked ? 260 : 420)
             easing.type: island.showsLyricLine ? Easing.OutCubic : (island.tucked ? Easing.InCubic : Easing.OutBack)
             easing.overshoot: 1.2
         }
     }
-    Behavior on height { NumberAnimation { duration: island.tucked ? 260 : 350; easing.type: island.tucked ? Easing.InCubic : Easing.OutBack; easing.overshoot: 1.2 } }
+    Behavior on height { NumberAnimation { duration: island.tucked ? 260 : 420; easing.type: island.tucked ? Easing.InCubic : Easing.OutBack; easing.overshoot: 1.2 } }
 
     // The position timer only runs while playing, so fetch once on open.
     onModeChanged: {
@@ -592,16 +591,15 @@ Item {
                     onClicked: island.todoDone(island.glance.id)
                 }
             }
-            Kirigami.Icon {
+            GlyphIcon {
                 visible: parent.kind !== "clock" && parent.kind !== "todo"
                 anchors.verticalCenter: parent.verticalCenter
                 width: 14
                 height: 14
-                source: parent.kind === "event" ? "view-calendar"
+                name: parent.kind === "event" ? "view-calendar"
                       : parent.kind === "deviceLow" ? island.glance.icon
                       : "battery-010"
                 color: parent.tint
-                isMask: true
             }
             Text {
                 objectName: "glanceTitle"
@@ -666,14 +664,13 @@ Item {
                 height: 12
                 color: palette.dark
             }
-            Kirigami.Icon {
+            GlyphIcon {
                 visible: parent.kind === "clock" && island.glance.showWeather
                 anchors.verticalCenter: parent.verticalCenter
                 width: 14
                 height: 14
-                source: W.describe(island.weather ? island.weather.code : -1).icon
+                name: W.describe(island.weather ? island.weather.code : -1).icon
                 color: palette.windowText
-                isMask: true
             }
             Text {
                 objectName: "glanceWeather"
@@ -692,15 +689,14 @@ Item {
                 height: 12
                 color: palette.dark
             }
-            Kirigami.Icon {
+            GlyphIcon {
                 visible: parent.kind === "clock" && island.glance.updates > 0
                 anchors.verticalCenter: parent.verticalCenter
                 width: 14
                 height: 14
-                source: "update-none"
+                name: "update-none"
                 fallback: "view-refresh"
                 color: palette.windowText
-                isMask: true
             }
             Item {
                 visible: parent.kind === "clock" && island.glance.updates > 0
@@ -808,13 +804,12 @@ Item {
                 id: historyRow
                 anchors.centerIn: parent
                 spacing: 4
-                Kirigami.Icon {
+                GlyphIcon {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 11
                     height: 11
-                    source: "notifications"
+                    name: "notifications"
                     color: "#ffb340"
-                    isMask: true
                 }
                 Text {
                     objectName: "historyChipText"
@@ -867,13 +862,12 @@ Item {
         height: 18
         radius: 6
         color: island.jobTile
-        Kirigami.Icon {
+        GlyphIcon {
             anchors.centerIn: parent
             width: 12
             height: 12
-            source: "download-symbolic"
+            name: "download-symbolic"
             color: island.jobInk
-            isMask: true
         }
     }
 
@@ -890,13 +884,12 @@ Item {
             id: chipRow
             anchors.centerIn: parent
             spacing: 4
-            Kirigami.Icon {
+            GlyphIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 10
                 height: 10
-                source: "download-symbolic"
+                name: "download-symbolic"
                 color: island.jobInk
-                isMask: true
             }
             Text {
                 objectName: "jobChipText"
@@ -1108,16 +1101,15 @@ Item {
     Slide {
         shown: island.showTimer
 
-        Kirigami.Icon {
+        GlyphIcon {
             id: timerIcon
             readonly property int side: island.mode === "peek" ? 24 : 16
             x: island.mode === "peek" ? 16 : 10
             anchors.verticalCenter: parent.verticalCenter
             width: side
             height: side
-            source: "chronometer"
+            name: "chronometer"
             color: island.timer && island.timer.pomodoro ? island.timerTint : palette.windowText
-            isMask: true
         }
 
         Text {
@@ -1357,13 +1349,12 @@ Item {
             visible: island.shelf.length > 0
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
-            Kirigami.Icon {
+            GlyphIcon {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 12
                 height: 12
-                source: "folder-download-symbolic"
+                name: "folder-download-symbolic"
                 color: palette.placeholderText
-                isMask: true
             }
             Text {
                 objectName: "shelfCount"
@@ -1421,9 +1412,12 @@ Item {
     Loader {
         id: panelLoader
         active: island.open
+        NumberAnimation { id: panelFade; target: panelLoader; property: "opacity"; from: 0; to: 1; duration: 260; easing.type: Easing.OutQuad }
         onLoaded: {
             island.panelReady()
             island.flyCoverIn()
+            if (island.animateOpen)
+                panelFade.start()
         }
         focus: true
         anchors.fill: parent

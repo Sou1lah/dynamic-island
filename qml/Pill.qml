@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls as QQC
-import org.kde.kirigami as Kirigami
 
 Rectangle {
     id: pill
@@ -20,19 +19,21 @@ Rectangle {
     color: primary ? (area.containsMouse ? Qt.lighter(palette.accent, 1.15) : palette.accent)
          : selected ? palette.windowText
          : area.containsMouse ? palette.button : (height > 32 ? palette.alternateBase : palette.base)
+    Behavior on color { ColorAnimation { duration: 150 } }
 
     Row {
         id: content
         anchors.centerIn: parent
         spacing: 8
-        Kirigami.Icon {
+        scale: area.pressed ? 0.88 : 1
+        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
+        GlyphIcon {
             visible: pill.iconName !== ""
             anchors.verticalCenter: parent.verticalCenter
             width: 16
             height: 16
-            source: pill.iconName
+            name: pill.iconName
             color: pill.ink
-            isMask: true
         }
         Text {
             visible: pill.text !== ""

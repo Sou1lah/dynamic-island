@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls as QQC
-import org.kde.kirigami as Kirigami
 import "logic.js" as L
 
 Item {
@@ -237,7 +236,7 @@ Item {
         Row {
             id: tabsRow
             anchors.centerIn: parent
-            spacing: 4
+            spacing: 2
 
             Repeater {
                 model: panel.tabList
@@ -251,7 +250,7 @@ Item {
                     readonly property bool lit: modelData.key === "more" && panel.menuOpen
                     objectName: modelData.divider ? "" : "tab-" + (modelData.name || modelData.key)
                     // Icons only; the open tab slides out to show its name.
-                    width: modelData.divider ? 1 : tabRow.width + 18 + 8 * grow
+                    width: modelData.divider ? 1 : tabRow.width + 14 + 10 * grow
                     height: modelData.divider ? 16 : 30
                     anchors.verticalCenter: parent.verticalCenter
                     radius: modelData.divider ? 0 : 15
@@ -265,13 +264,14 @@ Item {
                         visible: !modelData.divider
                         anchors.centerIn: parent
                         spacing: 7 * grow
-                        Kirigami.Icon {
+                        scale: tabArea.pressed ? 0.88 : 1
+                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
+                        GlyphIcon {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 15
                             height: 15
-                            source: modelData.icon || ""
+                            name: modelData.icon || ""
                             color: selected || tabArea.containsMouse || (modelData.key === "more" && panel.menuOpen) ? palette.windowText : palette.placeholderText
-                            isMask: true
                         }
                         Text {
                             objectName: "tabLabel-" + (modelData.name || modelData.key)
@@ -362,13 +362,14 @@ Item {
         height: 30
         radius: 15
         color: settingsArea.containsMouse ? palette.button : palette.base
-        Kirigami.Icon {
+        GlyphIcon {
             anchors.centerIn: parent
             width: 15
             height: 15
-            source: "configure"
+            name: "configure"
+            scale: settingsArea.pressed ? 0.88 : 1
+            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.InOutQuad } }
             color: palette.windowText
-            isMask: true
         }
         MouseArea {
             id: settingsArea
@@ -381,6 +382,11 @@ Item {
     Item {
         id: tabContent
         objectName: "tabContent"
+        NumberAnimation { id: tabFade; target: tabContent; property: "opacity"; from: 0; to: 1; duration: 200; easing.type: Easing.OutQuad }
+        Connections {
+            target: panel
+            function onTabChanged() { tabFade.restart() }
+        }
         anchors.top: tabs.bottom
         anchors.topMargin: 16
         anchors.left: parent.left
@@ -704,13 +710,12 @@ Item {
                             height: 24
                             radius: 7
                             color: panel.extraTool === modelData.key ? palette.accent : palette.button
-                            Kirigami.Icon {
+                            GlyphIcon {
                                 anchors.centerIn: parent
                                 width: 14
                                 height: 14
-                                source: modelData.icon
+                                name: modelData.icon
                                 color: panel.extraTool === modelData.key ? "#ffffff" : palette.windowText
-                                isMask: true
                             }
                         }
                         Text {
