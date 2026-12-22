@@ -660,6 +660,25 @@ function themeColors(light, custom) {
     }
 }
 
+// A theme's colours on glass: its surfaces are thin layers of the text colour, so what is behind
+// the island shows through them, and the greys move closer to the text to stay readable.
+function glassColors(t) {
+    const ink = Qt.color(t.windowText)
+    const layer = a => Qt.rgba(ink.r, ink.g, ink.b, a)
+    return Object.assign({}, t, {
+        text: t.windowText, placeholderText: layer(0.74), mid: layer(0.62),
+        base: layer(0.09), alternateBase: layer(0.14), button: layer(0.19), dark: layer(0.28)
+    })
+}
+
+// How solid the glass is at the island's bottom edge. tint: 0 (clear) to 100 (nearly solid).
+// A low island is solid, like the notch; the glass appears as it grows.
+function glassAlpha(tint, height) {
+    const clear = Math.max(0, Math.min(1, (height - 60) / 120))
+    const bottom = 0.2 + 0.7 * Math.max(0, Math.min(100, tint)) / 100
+    return 1 - (1 - bottom) * clear
+}
+
 // Rows of the right-click menu on the pill. s: { dnd, hidden }.
 function pillMenu(s) {
     return [

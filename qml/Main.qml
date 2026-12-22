@@ -567,7 +567,9 @@ Window {
         lightTheme: prefs.style.theme === "light" || (prefs.style.theme === "system" && Kirigami.Theme.backgroundColor.hslLightness > 0.5)
         customColor: prefs.style.color || "transparent"
         fillOpacity: L.islandOpacity(prefs.style.opacity, prefs.style.translucent) / 100
-        blurBehind: prefs.style.translucent
+        glass: prefs.style.glass
+        glassTint: prefs.style.glassTint
+        blurBehind: prefs.style.translucent || prefs.style.glass
         onBlurRadiusChanged: root.updateBlur()
         onBlurTopRadiusChanged: root.updateBlur()
         onBlurEarChanged: root.updateBlur()

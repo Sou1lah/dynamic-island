@@ -307,8 +307,25 @@ QQC.ApplicationWindow {
                         selectedColor: win.prefs.style.color || "#000000"
                         onAccepted: win.prefs.style.color = selectedColor.toString().slice(0, 7)
                     }
+                    QQC.CheckBox {
+                        objectName: "glass"
+                        Kirigami.FormData.label: "Glass:"
+                        text: "Clear glass that fades in from the top edge"
+                        checked: win.prefs.style.glass
+                        onToggled: win.prefs.style.glass = checked
+                    }
+                    SliderRow {
+                        objectName: "glassTint"
+                        Kirigami.FormData.label: "Glass tint:"
+                        visible: win.prefs.style.glass
+                        from: 0; to: 100; suffix: "%"
+                        value: win.prefs.style.glassTint
+                        onMoved: v => win.prefs.style.glassTint = v
+                    }
                     SliderRow {
                         objectName: "islandOpacity"
+                        // Glass sets its own opacity and blur.
+                        visible: !win.prefs.style.glass
                         Kirigami.FormData.label: "Opacity:"
                         from: 20; to: 100; suffix: "%"
                         value: L.islandOpacity(win.prefs.style.opacity, win.prefs.style.translucent)
@@ -316,6 +333,7 @@ QQC.ApplicationWindow {
                     }
                     QQC.CheckBox {
                         objectName: "translucent"
+                        visible: !win.prefs.style.glass
                         text: "Blur what shows through"
                         enabled: L.islandOpacity(win.prefs.style.opacity, win.prefs.style.translucent) < 100
                         checked: win.prefs.style.translucent
@@ -330,7 +348,7 @@ QQC.ApplicationWindow {
                         objectName: "blurStrength"
                         Kirigami.FormData.label: "Blur strength:"
                         visible: win.blur !== null
-                        enabled: win.blur !== null && win.blur.effect !== "" && win.prefs.style.translucent
+                        enabled: win.blur !== null && win.blur.effect !== "" && (win.prefs.style.translucent || win.prefs.style.glass)
                         from: 1; to: 15; suffix: ""
                         value: win.blur ? win.blur.strength : 12
                         onMoved: v => win.blur.strength = v
