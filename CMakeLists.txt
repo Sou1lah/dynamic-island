@@ -95,7 +95,7 @@ target_link_libraries(tst_islandfont PRIVATE Qt6::Test Qt6::Widgets Qt6::Quick)
 add_test(NAME cpp_islandfont COMMAND tst_islandfont)
 set_tests_properties(cpp_islandfont PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
-qt_add_executable(tst_blursettings tests/cpp/tst_blursettings.cpp src/blursettings.cpp src/blursettings.h)
+qt_add_executable(tst_blursettings tests/cpp/tst_blursettings.cpp src/blursettings.cpp src/blursettings.h src/appconfig.cpp src/appconfig.h)
 target_include_directories(tst_blursettings PRIVATE src)
 target_link_libraries(tst_blursettings PRIVATE Qt6::Test Qt6::DBus Qt6::Qml KF6::ConfigCore)
 add_test(NAME cpp_blursettings COMMAND tst_blursettings)
