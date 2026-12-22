@@ -87,6 +87,9 @@ Item {
     property var notes: null
     property var todos: null
     property var lyrics: null
+    // SpotifyLibrary, for the like buttons, or null for none.
+    property var likes: null
+    signal signInRequested()
     // Holiday calendar (CalendarSource) for the panel's calendar and Up next.
     property var holidays: null
     property bool observances: true
@@ -312,7 +315,7 @@ Item {
                     : idleWidth) + indicatorWidth + historyChipWidth, h: barHeight, r: cornerRadius },
         compact: { w: compactPillWidth + indicatorWidth, h: barHeight, r: cornerRadius },
         // Music is wider for its previous / play-pause / next buttons.
-        peek: activity === "jobs" ? { w: 360, h: 22 + jobRows * 42, r: 20 } : { w: activity === "music" ? 390 : 330, h: peekHasBar ? 78 : 60, r: peekHasBar ? 24 : 20 },
+        peek: activity === "jobs" ? { w: 360, h: 22 + jobRows * 42, r: 20 } : { w: activity === "music" ? 390 + peekLike.width : 330, h: peekHasBar ? 78 : 60, r: peekHasBar ? 24 : 20 },
         // 14 + 18: panelLoader's top and bottom margins.
         tour: { w: 420, h: 116, r: 26 },
         menu: { w: 290, h: 16 + menuRows.length * 36, r: 22 },
@@ -1146,14 +1149,28 @@ Item {
             onClicked: island.player.PlayPause()
         }
 
+        LikeButton {
+            id: peekLike
+            objectName: "peekLike"
+            likes: island.likes
+            player: island.player
+            visible: shown && island.mode === "peek"
+            opacity: art.peekFade
+            // Takes no room when there is nothing to like.
+            width: shown ? iconSize + 12 : 0
+            anchors.right: parent.right
+            anchors.rightMargin: 12
+            anchors.verticalCenter: art.verticalCenter
+            onSignInRequested: island.signInRequested()
+        }
+
         ControlButton {
             id: peekNext
             objectName: "peekNext"
             visible: island.mode === "peek"
             enabled: island.player !== null && island.player.canGoNext !== false
             opacity: (enabled ? 1 : 0.4) * art.peekFade
-            anchors.right: parent.right
-            anchors.rightMargin: 12
+            anchors.right: peekLike.left
             anchors.verticalCenter: art.verticalCenter
             iconName: "media-skip-forward"
             onClicked: island.player.Next()
@@ -1518,6 +1535,11 @@ Item {
                 island.upgradeRequested()
             }
             lyrics: island.lyrics
+            likes: island.likes
+            onSignInRequested: {
+                island.open = false
+                island.signInRequested()
+            }
             holidays: island.holidays
             observances: island.observances
             history: island.history

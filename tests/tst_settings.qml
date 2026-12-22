@@ -32,6 +32,43 @@ TestCase {
         return { prefs, win }
     }
 
+    Component {
+        id: likesFake
+        QtObject {
+            property bool connected: false
+            property bool connecting: false
+            property string error: ""
+            property int signIns: 0
+            function signIn() { signIns++ }
+            function signOut() { connected = false }
+        }
+    }
+
+    // The heart's first click opens the settings here, ready for the Client ID.
+    function test_spotify_connects_with_a_client_id() {
+        const { prefs, win } = make()
+        const likes = createTemporaryObject(likesFake, tc)
+        prefs.behaviour.spotifyClientId = ""
+        win.likes = likes
+        win.showLikes()
+        const field = findChild(win.contentItem, "spotifyClientId")
+        const connect = findChild(win.contentItem, "spotifyConnect")
+        tryVerify(() => field.visible && field.focus)
+        compare(connect.enabled, false)
+        field.text = ""
+        field.insert(0, " abc123 ")
+        field.textEdited()
+        compare(prefs.behaviour.spotifyClientId, "abc123")
+        connect.clicked()
+        compare(likes.signIns, 1)
+        likes.connected = true
+        compare(connect.text, "Disconnect")
+        compare(field.enabled, false)
+        connect.clicked()
+        compare(likes.connected, false)
+        prefs.behaviour.spotifyClientId = ""
+    }
+
     function test_app_switch_edits_off_list() {
         const { prefs, win } = make()
         const box = findChild(win.contentItem, "historyApp-org.telegram.desktop")

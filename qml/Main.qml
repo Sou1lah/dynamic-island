@@ -44,6 +44,10 @@ Window {
     }
 
     BlurSettings { id: blurSettings }
+    SpotifyLibrary {
+        id: spotifyLibrary
+        clientId: prefs.behaviour.spotifyClientId
+    }
 
     IslandFont { system: prefs.style.systemFont }
 
@@ -54,6 +58,7 @@ Window {
         prayerPlace: prayerTimes.place
         appConfig: AppConfig
         blur: blurSettings
+        likes: spotifyLibrary
         onTourRequested: {
             settingsWindow.close()
             island.startTour()
@@ -604,6 +609,11 @@ Window {
         notes: notesStore
         todos: todoStore
         lyrics: lyricsSource
+        likes: prefs.behaviour.likeButton ? spotifyLibrary : null
+        onSignInRequested: {
+            settingsWindow.showLikes()
+            root.showSettings()
+        }
         holidays: holidaySource
         observances: prefs.calendar.observances
         onTodoDone: id => todoStore.setDone(id, true)

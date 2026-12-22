@@ -11,6 +11,8 @@ Row {
     property var hidden: []
     // Connected Bluetooth devices: the emptiest battery shows as a badge on the Bluetooth button.
     property var devices: []
+    // How far down an open pop-up reaches, for the panel to make room.
+    readonly property real popupHeight: btPopup.visible ? height + 8 + btPopup.height : 0
     readonly property var btSummary: L.bluetoothSummary(devices)
     // A tab the panel should switch to (the volume button opens the mixer).
     signal tabRequested(string tab)

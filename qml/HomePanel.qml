@@ -18,6 +18,8 @@ Item {
     // While the pill's cover flies into the panel, the panel's own cover stays hidden.
     property bool coverHidden: false
     property var lyrics: null
+    property var likes: null
+    signal signInRequested()
     property var holidays: null
     property bool observances: true
     // The cover the pill's cover lands on: the Home card's or the Music tab's, or null.
@@ -142,8 +144,11 @@ Item {
     // The tabs the keyboard steps through, in order (the ⋯ menu isn't one).
     readonly property var tabKeys: tabList.filter(t => !t.divider && t.key !== "more").map(t => t.key)
     readonly property bool wantsKeyboard: tab === "clipboard" || tab === "notes" || tab === "todo"
-    // Home is shorter than the other tabs; the island shrinks to it. 0 means use the full height.
-    readonly property real fitHeight: tab === "home" ? tabContent.y + homeTab.implicitHeight : 0
+    // Home and Music are shorter than the other tabs; the island shrinks to them, but never so far
+    // that an open menu hangs out of it. 0 means use the full height.
+    readonly property real menuRoom: Math.max(menuOpen ? moreMenu.y + moreMenu.height : 0, quickSlot.item ? quickSlot.item.popupHeight ?? 0 : 0)
+    readonly property real fitHeight: tab === "home" ? Math.max(menuRoom, tabContent.y + homeTab.implicitHeight)
+                                      : tab === "music" ? Math.max(menuRoom, tabContent.y + musicTab.implicitHeight) : 0
     readonly property bool typing: (clipboardTab.item && clipboardTab.item.typing) || (notesTab.item && notesTab.item.typing)
                                    || (todoTab.item && todoTab.item.typing) || false
 
@@ -477,6 +482,8 @@ Item {
             onPicked: p => panel.playerPicked(p)
             coverHidden: panel.coverHidden
             lyrics: panel.lyrics
+            likes: panel.likes
+            onSignInRequested: panel.signInRequested()
             anchors.fill: parent
             visible: panel.tab === "music"
             player: panel.player
