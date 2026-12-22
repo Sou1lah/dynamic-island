@@ -9,6 +9,9 @@ int main(int argc, char *argv[])
     // Qt Quick style (Darkly, for one).
     const QByteArray style = qgetenv("QT_STYLE_OVERRIDE");
     qunsetenv("QT_STYLE_OVERRIDE");
+    // Smooth text in greys only: colour fringes show on a see-through island.
+    if (!qEnvironmentVariableIsSet("QSG_DISTANCEFIELD_ANTIALIASING"))
+        qputenv("QSG_DISTANCEFIELD_ANTIALIASING", "gray");
     // QApplication, not QGuiApplication: the settings window uses the desktop style, which needs QtWidgets.
     QApplication app(argc, argv);
     // KGlobalAccel files the shortcut under this app in System Settings → Shortcuts.

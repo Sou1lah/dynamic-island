@@ -8,7 +8,7 @@ QtObject {
     required property string location
 
     readonly property var defaults: ({
-        style: { look: "notch", accent: "#0a84ff", coverTint: true, liveBars: true, theme: "dark", translucent: false, color: "", opacity: -1, systemIcons: false },
+        style: { look: "notch", accent: "#0a84ff", coverTint: true, liveBars: true, theme: "dark", translucent: false, color: "", opacity: -1, systemIcons: false, systemFont: false },
         shape: { height: 32, idleWidth: 180, compactWidth: 260, radius: 12, ears: 8 },
         behaviour: { cycleSeconds: 6, swipeHoldSeconds: 15, pausedMinutes: 5, openOnHover: false, coverLookup: true, lyrics: true, pillLyrics: true, lyricSourcesOff: [], pauseOnUnplug: true },
         weather: { city: "", latitude: 0, longitude: 0, fahrenheit: false, country: "" },
@@ -41,6 +41,8 @@ QtObject {
         property int opacity: prefs.defaults.style.opacity
         // The icon theme's icons instead of the island's own set.
         property bool systemIcons: prefs.defaults.style.systemIcons
+        // The system's font instead of Inter.
+        property bool systemFont: prefs.defaults.style.systemFont
     }
 
     property Settings shape: Settings {
