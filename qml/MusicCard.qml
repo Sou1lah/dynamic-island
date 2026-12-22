@@ -103,7 +103,7 @@ Column {
         ControlButton {
             anchors.verticalCenter: parent.verticalCenter
             iconName: card.playing ? "media-playback-pause" : "media-playback-start"
-            iconSize: 28
+            iconSize: 32
             onClicked: card.player.PlayPause()
         }
         ControlButton {

@@ -62,6 +62,8 @@ Item {
         Island { x: 100; y: 20; systemControls: false }
     }
 
+    Component { id: quickStub; Item { height: 30 } }
+
     TestCase {
         name: "Island"
         when: windowShown
@@ -596,6 +598,25 @@ Item {
             compare(bar.dragFraction, -1)
         }
 
+        function test_panel_time_never_covers_the_tabs() {
+            const { island } = make()
+            island.open = true
+            tryVerify(() => findChild(island, "homePanel") !== null)
+            const panel = findChild(island, "homePanel")
+            const time = findChild(panel, "panelTime")
+            const tabs = findChild(panel, "tabs")
+            // Stands in for the quick buttons, which need the real system.
+            const slot = findChild(panel, "quickSlot")
+            slot.sourceComponent = quickStub
+            slot.active = true
+            tryVerify(() => slot.item !== null)
+            const room = findChild(panel, "settingsButton").x - tabs.width
+            slot.item.width = room - 150
+            tryCompare(time, "visible", true)
+            slot.item.width = room - 40
+            tryCompare(time, "visible", false)
+        }
+
         Component { id: spyComp; SignalSpy {} }
         Component {
             id: likesFake
@@ -664,23 +685,6 @@ Item {
             verify(at.x >= 16)
             compare(at.x, island.width - (at.x + seek.width))
             verify(at.y + seek.height <= island.height - 6)
-        }
-
-        function test_panel_time_never_covers_the_tabs() {
-            const { island } = make()
-            island.open = true
-            tryVerify(() => findChild(island, "homePanel") !== null)
-            const panel = findChild(island, "homePanel")
-            const time = findChild(panel, "panelTime")
-            panel.hour12 = true
-            panel.clock = new Date(2026, 9, 23, 10, 5)
-            for (const tab of ["home", "mixer", "timer"]) {
-                panel.tab = tab
-                wait(350)
-                const tabs = findChild(panel, "tabs")
-                if (time.visible)
-                    verify(time.mapToItem(panel, 0, 0).x >= tabs.x + tabs.width + 4, tab)
-            }
         }
 
         function test_peek_seek_bar_hidden_without_length() {

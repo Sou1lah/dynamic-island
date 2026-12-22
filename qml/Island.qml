@@ -1145,7 +1145,6 @@ Item {
             anchors.right: peekNext.left
             anchors.verticalCenter: art.verticalCenter
             opacity: art.peekFade
-            iconSize: 24
             iconName: island.playing ? "media-playback-pause" : "media-playback-start"
             onClicked: island.player.PlayPause()
         }

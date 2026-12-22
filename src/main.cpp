@@ -1,50 +1,13 @@
 #include <LayerShellQt/Window>
 #include <QApplication>
-#include <QEvent>
-#include <QFont>
-#include <QFontDatabase>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
-
-// Inter reads well at the island's small sizes. It is built in, so the island looks the same everywhere.
-// Some platform themes (qt6ct) set their own font shortly after the start, so it is set again then.
-class IslandFont : public QObject
-{
-public:
-    explicit IslandFont(QObject *parent)
-        : QObject(parent)
-    {
-        for (const char *weight : {"Light", "Regular", "Medium", "SemiBold", "Bold"})
-            QFontDatabase::addApplicationFont(QStringLiteral(":/data/fonts/Inter-%1.ttf").arg(QLatin1String(weight)));
-        apply();
-    }
-
-    bool eventFilter(QObject *watched, QEvent *event) override
-    {
-        if (watched == qApp && event->type() == QEvent::ApplicationFontChange)
-            apply();
-        return false;
-    }
-
-private:
-    void apply()
-    {
-        QFont font = QApplication::font();
-        const QString inter = QStringLiteral("Inter");
-        if (font.families().value(0) == inter)
-            return;
-        font.setFamilies({inter, font.family()});
-        font.setWeight(QFont::Normal);
-        // A style name such as "Regular" would win over the weights the interface asks for.
-        font.setStyleName(QString());
-        QApplication::setFont(font);
-    }
-};
 
 int main(int argc, char *argv[])
 {
     // Qt also takes this widget style as the Qt Quick one, and QML fails to load if there is no such
     // Qt Quick style (Darkly, for one).
+    const QByteArray style = qgetenv("QT_STYLE_OVERRIDE");
     qunsetenv("QT_STYLE_OVERRIDE");
     // Smooth text in greys only: colour fringes show on a see-through island.
     if (!qEnvironmentVariableIsSet("QSG_DISTANCEFIELD_ANTIALIASING"))
@@ -55,8 +18,6 @@ int main(int argc, char *argv[])
     app.setDesktopFileName(QStringLiteral("dynamic-island"));
     app.setApplicationDisplayName(QStringLiteral("Dynamic Island"));
 
-    app.installEventFilter(new IslandFont(&app));
-
     // Closing the settings window must not quit the island.
     app.setQuitOnLastWindowClosed(false);
 
@@ -64,6 +25,9 @@ int main(int argc, char *argv[])
     engine.loadFromModule("Island", "Main");
     if (engine.rootObjects().isEmpty())
         return 1;
+    // The QML has its style now; apps started from the island should still get the user's.
+    if (!style.isEmpty())
+        qputenv("QT_STYLE_OVERRIDE", style);
 
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
     auto *layer = LayerShellQt::Window::get(window);
